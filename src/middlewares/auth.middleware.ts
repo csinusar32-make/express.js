@@ -1,6 +1,7 @@
 import { NextFunction, Request, Response } from 'express';
 import { JsonWebTokenError, NotBeforeError, TokenExpiredError } from 'jsonwebtoken';
 import { verifyAccessToken } from '../auth/jwt';
+import { UserRole } from '../auth/roles';
 
 export const authenticate = (
   req: Request,
@@ -33,4 +34,20 @@ export const authenticate = (
     }
     next(error);
   }
+};
+
+export const authorize = (...allowedRoles: UserRole[]) => (
+  req: Request,
+  res: Response,
+  next: NextFunction
+): void => {
+  if (!req.user) {
+    res.status(401).json({ success: false, error: 'Debes iniciar sesión para continuar.' });
+    return;
+  }
+  if (!allowedRoles.includes(req.user.rol)) {
+    res.status(403).json({ success: false, error: 'No tienes permiso para realizar esta acción.' });
+    return;
+  }
+  next();
 };
