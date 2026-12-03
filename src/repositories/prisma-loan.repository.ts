@@ -47,9 +47,11 @@ export class PrismaLoanRepository implements LoanRepository {
   }
 
   public async findAll(filters: LoanFilters = {}): Promise<Paginated<Loan>> {
-    const where: Prisma.LoanWhereInput = filters.roomId
-      ? { roomId: filters.roomId }
-      : {};
+    const where: Prisma.LoanWhereInput = {
+      ...(filters.roomId ? { roomId: filters.roomId } : {}),
+      ...(filters.instructorId ? { instructorId: filters.instructorId } : {}),
+      ...(filters.guardaId ? { guardaId: filters.guardaId } : {})
+    };
 
     const limite = filters.limit ?? (filters.page ? LIMITE_POR_DEFECTO : undefined);
     const [filas, total] = await Promise.all([
@@ -70,6 +72,14 @@ export class PrismaLoanRepository implements LoanRepository {
       where: { id: BigInt(id) }
     });
     return prestamo ? aDominio(prestamo) : null;
+  }
+
+  public async isActiveInstructor(id: string): Promise<boolean> {
+    const instructor = await this.database.user.findFirst({
+      where: { id, rol: 'INSTRUCTOR', activo: true },
+      select: { id: true }
+    });
+    return instructor !== null;
   }
 
   public async updateStatus(

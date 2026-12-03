@@ -1,4 +1,5 @@
 import { NextFunction, Request, Response } from 'express';
+import { ICreateLoanRequestDTO } from '../dtos/loan.dto';
 import {
   camposPermitidos,
   esBigIntPositivo,
@@ -8,22 +9,25 @@ import {
   responderErrorValidacion
 } from './validation';
 
+const esCreateLoanRequestDTO = (value: unknown): value is ICreateLoanRequestDTO => {
+  if (!esObjeto(value)) {
+    return false;
+  }
+  return (
+    camposPermitidos(value, ['roomId', 'instructorId', 'numeroPc']) &&
+    esUuid(value.roomId) &&
+    esUuid(value.instructorId) &&
+    typeof value.numeroPc === 'number' &&
+    Number.isInteger(value.numeroPc)
+  );
+};
+
 export const validateLoanPayload = (
   req: Request,
   res: Response,
   next: NextFunction
 ): void => {
-  const body: unknown = req.body;
-  const valido =
-    esObjeto(body) &&
-    camposPermitidos(body, ['roomId', 'instructorId', 'guardaId', 'numeroPc']) &&
-    esUuid(body.roomId) &&
-    esUuid(body.instructorId) &&
-    esUuid(body.guardaId) &&
-    typeof body.numeroPc === 'number' &&
-    Number.isInteger(body.numeroPc);
-
-  if (!valido) {
+  if (!esCreateLoanRequestDTO(req.body)) {
     responderErrorValidacion(res, 'Datos del préstamo inválidos.');
     return;
   }

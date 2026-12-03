@@ -13,9 +13,6 @@ export class LoanService {
   ) {}
 
   public async createLoan(input: ICreateLoanDTO): Promise<Loan> {
-    // TODO: derivar guardaId de la identidad autenticada cuando exista autenticación.
-    // Hoy se recibe en el body solo como dato de práctica.
-
     const sala = await this.roomRepository.findById(input.roomId);
     if (!sala) {
       throw new DomainError('NOT_FOUND', 'No existe el ambiente indicado.');
@@ -27,14 +24,10 @@ export class LoanService {
       );
     }
 
-    const instructor = await this.userRepository.findById(input.instructorId);
-    if (!instructor) {
-      throw new DomainError('NOT_FOUND', 'No existe el instructor indicado.');
-    }
-    if (!instructor.activo || instructor.rol !== 'INSTRUCTOR') {
+    if (!(await this.loanRepository.isActiveInstructor(input.instructorId))) {
       throw new DomainError(
         'VALIDATION_ERROR',
-        'El instructor debe estar activo y tener rol INSTRUCTOR.'
+        'El instructor seleccionado no existe o no está activo.'
       );
     }
 
@@ -57,15 +50,25 @@ export class LoanService {
     return this.loanRepository.findAll(filters);
   }
 
-  public async getLoanDetail(id: string): Promise<Loan> {
+  public async getLoanDetail(
+    id: string,
+    ownership: Pick<LoanFilters, 'instructorId' | 'guardaId'> = {}
+  ): Promise<Loan> {
     const prestamo = await this.loanRepository.findById(id);
     if (!prestamo) {
       throw new DomainError('NOT_FOUND', `No existe un préstamo con identificador ${id}.`);
     }
+    if (
+      (ownership.instructorId && prestamo.instructorId !== ownership.instructorId) ||
+      (ownership.guardaId && prestamo.guardaId !== ownership.guardaId)
+    ) {
+      throw new DomainError('FORBIDDEN', 'No tienes permiso para consultar este préstamo.');
+    }
     return prestamo;
   }
 
-  public async acceptLoan(id: string): Promise<Loan> {
+  public async acceptLoan(id: string, instructorId: string): Promise<Loan> {
+    await this.getLoanDetail(id, { instructorId });
     const actualizado = await this.loanRepository.updateStatus(
       id,
       'PENDIENTE_APROBACION',
@@ -78,6 +81,9 @@ export class LoanService {
     const actual = await this.loanRepository.findById(id);
     if (!actual) {
       throw new DomainError('NOT_FOUND', `No existe un préstamo con identificador ${id}.`);
+    }
+    if (actual.instructorId !== instructorId) {
+      throw new DomainError('FORBIDDEN', 'No tienes permiso para aceptar este préstamo.');
     }
     throw new DomainError(
       'CONFLICT',

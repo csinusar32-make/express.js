@@ -6,12 +6,15 @@ export type { Loan } from '../models/loan.model';
 
 export interface LoanFilters extends PaginationQuery {
   roomId?: string;
+  instructorId?: string;
+  guardaId?: string;
 }
 
 export interface LoanRepository {
   create(input: ICreateLoanDTO): Promise<Loan>;
   findAll(filters?: LoanFilters): Promise<Paginated<Loan>>;
   findById(id: string): Promise<Loan | null>;
+  isActiveInstructor(id: string): Promise<boolean>;
   updateStatus(
     id: string,
     expectedStatus: LoanStatus,
