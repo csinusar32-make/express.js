@@ -4,7 +4,7 @@ import { ICreateUserDTO, IUpdateUserDTO } from '../dtos/user.dto';
 import { User, UserRole } from '../models/user.model';
 import { traducirErrorPrisma } from '../errors/prisma-error.mapper';
 import { LIMITE_POR_DEFECTO } from '../middlewares/validation';
-import { UserFilters, UserRepository } from './user.repository';
+import { AuthUser, UserFilters, UserRepository } from './user.repository';
 
 const aRol = (valor: string): UserRole => {
   if (valor === 'ADMIN' || valor === 'GUARDA' || valor === 'INSTRUCTOR') {
@@ -65,6 +65,22 @@ export class PrismaUserRepository implements UserRepository {
   public async findById(id: string): Promise<User | null> {
     const usuario = await this.database.user.findUnique({ where: { id } });
     return usuario ? aDominio(usuario) : null;
+  }
+
+  public async findByEmail(email: string): Promise<AuthUser | null> {
+    const usuario = await this.database.user.findUnique({ where: { email } });
+    if (!usuario) {
+      return null;
+    }
+
+    return {
+      id: usuario.id,
+      email: usuario.email,
+      nombre: usuario.nombre,
+      rol: aRol(usuario.rol),
+      activo: usuario.activo,
+      passwordHash: usuario.passwordHash
+    };
   }
 
   public async update(id: string, input: IUpdateUserDTO): Promise<User | null> {
