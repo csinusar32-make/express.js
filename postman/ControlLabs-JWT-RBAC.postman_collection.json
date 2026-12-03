@@ -1,0 +1,563 @@
+{
+  "info": {
+    "_postman_id": "b7f1e2a4-7d3c-4f8e-9a61-2c5d8e0f1a23",
+    "name": "ControlLabs · JWT + RBAC",
+    "description": "Flujo de autenticación JWT y autorización por roles de ControlLabs.\n\n1. Crea un Environment llamado «ControlLabs local» con las variables de esta colección.\n2. Completa guardaPassword, instructorPassword, instructor2Password y adminPassword en el entorno (no las guardes en la colección).\n3. Ejecuta la colección en orden: Autenticación → Flujo del préstamo → Pruebas negativas.\n\nLos scripts guardan guardToken, instructorToken, loanId y los IDs de usuario en el Environment activo.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost:5000" },
+    { "key": "guardToken", "value": "" },
+    { "key": "instructorToken", "value": "" },
+    { "key": "instructor2Token", "value": "" },
+    { "key": "adminToken", "value": "" },
+    { "key": "loanId", "value": "" },
+    { "key": "guardUserId", "value": "" },
+    { "key": "roomId", "value": "55555555-5555-4555-8555-555555555555" },
+    { "key": "instructorId", "value": "33333333-3333-4333-8333-333333333333" },
+    { "key": "guardaEmail", "value": "guarda.seguridad@sena.edu.co" },
+    { "key": "instructorEmail", "value": "instructor.ti@sena.edu.co" },
+    { "key": "instructor2Email", "value": "instructor.redes@sena.edu.co" },
+    { "key": "adminEmail", "value": "admin.controllabs@sena.edu.co" },
+    { "key": "guardaPassword", "value": "" },
+    { "key": "instructorPassword", "value": "" },
+    { "key": "instructor2Password", "value": "" },
+    { "key": "adminPassword", "value": "" }
+  ],
+  "item": [
+    {
+      "name": "01 · Autenticación",
+      "item": [
+        {
+          "name": "Login del guarda",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200 OK', () => pm.response.to.have.status(200));",
+                  "const data = pm.response.json().data;",
+                  "pm.test('Devuelve accessToken y expiresIn=900', () => {",
+                  "  pm.expect(data.accessToken).to.be.a('string').and.not.empty;",
+                  "  pm.expect(data.expiresIn).to.eql(900);",
+                  "});",
+                  "pm.test('El perfil no expone el hash', () => {",
+                  "  pm.expect(data.user).to.not.have.property('passwordHash');",
+                  "});",
+                  "pm.environment.set('guardToken', data.accessToken);",
+                  "pm.environment.set('guardUserId', data.user.id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{guardaEmail}}\",\n  \"password\": \"{{guardaPassword}}\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/auth/login",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "auth", "login"]
+            }
+          }
+        },
+        {
+          "name": "Login del instructor asignado",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200 OK', () => pm.response.to.have.status(200));",
+                  "const data = pm.response.json().data;",
+                  "pm.environment.set('instructorToken', data.accessToken);",
+                  "pm.environment.set('instructorId', data.user.id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{instructorEmail}}\",\n  \"password\": \"{{instructorPassword}}\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/auth/login",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "auth", "login"]
+            }
+          }
+        },
+        {
+          "name": "Login de otro instructor (prueba negativa)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200 OK', () => pm.response.to.have.status(200));",
+                  "pm.environment.set('instructor2Token', pm.response.json().data.accessToken);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{instructor2Email}}\",\n  \"password\": \"{{instructor2Password}}\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/auth/login",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "auth", "login"]
+            }
+          }
+        },
+        {
+          "name": "Login del administrador",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200 OK', () => pm.response.to.have.status(200));",
+                  "pm.environment.set('adminToken', pm.response.json().data.accessToken);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{adminEmail}}\",\n  \"password\": \"{{adminPassword}}\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/auth/login",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "auth", "login"]
+            }
+          }
+        },
+        {
+          "name": "Perfil del guarda (GET /auth/me)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200 OK', () => pm.response.to.have.status(200));",
+                  "pm.test('El usuario es el del token', () => {",
+                  "  const user = pm.response.json().data;",
+                  "  pm.expect(user.rol).to.eql('GUARDA');",
+                  "  pm.expect(user.id).to.eql(pm.environment.get('guardUserId'));",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [{ "key": "token", "value": "{{guardToken}}", "type": "string" }]
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/auth/me",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "auth", "me"]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "02 · Flujo del préstamo",
+      "item": [
+        {
+          "name": "El guarda crea el préstamo",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('201 Created', () => pm.response.to.have.status(201));",
+                  "const data = pm.response.json().data;",
+                  "pm.test('El guardaId sale del token, no del body', () => {",
+                  "  pm.expect(data.guardaId).to.eql(pm.environment.get('guardUserId'));",
+                  "});",
+                  "pm.test('Nace en PENDIENTE_APROBACION', () => {",
+                  "  pm.expect(data.estado).to.eql('PENDIENTE_APROBACION');",
+                  "});",
+                  "pm.environment.set('loanId', data.id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [{ "key": "token", "value": "{{guardToken}}", "type": "string" }]
+            },
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"roomId\": \"{{roomId}}\",\n  \"instructorId\": \"{{instructorId}}\",\n  \"numeroPc\": 12\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/loans",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "loans"]
+            }
+          }
+        },
+        {
+          "name": "El guarda busca sus préstamos",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200 OK', () => pm.response.to.have.status(200));",
+                  "const items = pm.response.json().data;",
+                  "pm.test('Solo contiene préstamos creados por este guarda', () => {",
+                  "  pm.expect(items).to.be.an('array');",
+                  "  pm.expect(items.every((p) => p.guardaId === pm.environment.get('guardUserId'))).to.be.true;",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [{ "key": "token", "value": "{{guardToken}}", "type": "string" }]
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/loans/search",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "loans", "search"]
+            }
+          }
+        },
+        {
+          "name": "El instructor busca los préstamos asignados",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200 OK', () => pm.response.to.have.status(200));",
+                  "const items = pm.response.json().data;",
+                  "pm.test('Solo contiene préstamos asignados a este instructor', () => {",
+                  "  pm.expect(items).to.be.an('array');",
+                  "  pm.expect(items.every((p) => p.instructorId === pm.environment.get('instructorId'))).to.be.true;",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [{ "key": "token", "value": "{{instructorToken}}", "type": "string" }]
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/loans/search",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "loans", "search"]
+            }
+          }
+        },
+        {
+          "name": "El instructor consulta el préstamo por ID",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200 OK', () => pm.response.to.have.status(200));",
+                  "pm.test('El ID coincide con el préstamo creado', () => {",
+                  "  pm.expect(String(pm.response.json().data.id)).to.eql(String(pm.environment.get('loanId')));",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [{ "key": "token", "value": "{{instructorToken}}", "type": "string" }]
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/loans/{{loanId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "loans", "{{loanId}}"]
+            }
+          }
+        },
+        {
+          "name": "El instructor asignado acepta el préstamo",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200 OK', () => pm.response.to.have.status(200));",
+                  "pm.test('Estado APROBADO_Y_FIRMADO', () => {",
+                  "  pm.expect(pm.response.json().data.estado).to.eql('APROBADO_Y_FIRMADO');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [{ "key": "token", "value": "{{instructorToken}}", "type": "string" }]
+            },
+            "method": "PUT",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/loans/{{loanId}}/accept",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "loans", "{{loanId}}", "accept"]
+            }
+          }
+        },
+        {
+          "name": "El administrador consulta todos los préstamos",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200 OK', () => pm.response.to.have.status(200));",
+                  "const items = pm.response.json().data;",
+                  "pm.test('Incluye el préstamo recién creado', () => {",
+                  "  pm.expect(items.some((p) => String(p.id) === String(pm.environment.get('loanId')))).to.be.true;",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [{ "key": "token", "value": "{{adminToken}}", "type": "string" }]
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/loans/search",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "loans", "search"]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "03 · Pruebas negativas",
+      "item": [
+        {
+          "name": "Crear préstamo sin token → 401",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": ["pm.test('401 Unauthorized', () => pm.response.to.have.status(401));"]
+              }
+            }
+          ],
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"roomId\": \"{{roomId}}\",\n  \"instructorId\": \"{{instructorId}}\",\n  \"numeroPc\": 12\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/loans",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "loans"]
+            }
+          }
+        },
+        {
+          "name": "El guarda intenta aceptar → 403",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": ["pm.test('403 Forbidden', () => pm.response.to.have.status(403));"]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [{ "key": "token", "value": "{{guardToken}}", "type": "string" }]
+            },
+            "method": "PUT",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/loans/{{loanId}}/accept",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "loans", "{{loanId}}", "accept"]
+            }
+          }
+        },
+        {
+          "name": "Otro instructor intenta aceptar → 403",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": ["pm.test('403 Forbidden', () => pm.response.to.have.status(403));"]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [{ "key": "token", "value": "{{instructor2Token}}", "type": "string" }]
+            },
+            "method": "PUT",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/loans/{{loanId}}/accept",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "loans", "{{loanId}}", "accept"]
+            }
+          }
+        },
+        {
+          "name": "Otro instructor consulta el préstamo → 403",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": ["pm.test('403 Forbidden', () => pm.response.to.have.status(403));"]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [{ "key": "token", "value": "{{instructor2Token}}", "type": "string" }]
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/loans/{{loanId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "loans", "{{loanId}}"]
+            }
+          }
+        },
+        {
+          "name": "Login con contraseña incorrecta → 401",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": ["pm.test('401 Unauthorized', () => pm.response.to.have.status(401));"]
+              }
+            }
+          ],
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{guardaEmail}}\",\n  \"password\": \"contraseña-incorrecta\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/auth/login",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "auth", "login"]
+            }
+          }
+        },
+        {
+          "name": "Login con JSON inválido → 400",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('400 Bad Request', () => pm.response.to.have.status(400));",
+                  "pm.test('Código VALIDATION_ERROR', () => {",
+                  "  pm.expect(pm.response.json().code).to.eql('VALIDATION_ERROR');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/auth/login",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "auth", "login"]
+            }
+          }
+        }
+      ]
+    }
+  ]
+}
